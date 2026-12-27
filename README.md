@@ -26,6 +26,38 @@ await writeFile('example.pdf', file)
 
 To run the demo locally, serve the web directory with `python -m http.server 8000 --bind 127.0.0.1 --directory web` and open <http://127.0.0.1:8000/>.
 
+### When does a line spill onto a second page?
+
+The inputs below both have 46 source lines. The heading has room for 58
+characters after the marker. Each body line holds 82. At 83 characters the
+last token wraps, giving 47 rendered lines and pushing one onto page two.
+The example writes `82.pdf` and `83.pdf`.
+
+Save this as `check-example.mjs` at the repository root and run
+`node check-example.mjs`.
+
+```js
+import assert from 'node:assert/strict'
+import {readFile, writeFile} from 'node:fs/promises'
+import {createPagestride} from './web/pagestride.mjs'
+const lib = await createPagestride(await readFile('./web/pagestride.wasm'))
+for (const width of [82, 83]) {
+  const lines = ['# ' + 'H'.repeat(58), ...Array(44).fill('row'), 'X'.repeat(width)]
+  assert.equal(lines.length, 46)
+  await writeFile(width + '.pdf', lib.write(lines.join('\n')))
+}
+```
+
+Verify the generated output from that directory with Python:
+
+```python
+from pypdf import PdfReader
+for width, expected in [(82, 1), (83, 2)]:
+    pages = len(PdfReader(f"{width}.pdf").pages)
+    print(width, pages)
+    assert pages == expected
+```
+
 ## Input contract
 
 Printable ASCII with LF or CRLF. A4 pages use Courier and Courier Bold. Each page holds 46 rendered lines. Body lines wrap at 82 columns and headings at 58. A long word can split. The limit is 1,000 pages. Tabs and non-ASCII characters are rejected.
