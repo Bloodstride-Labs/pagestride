@@ -1,2 +1,60 @@
-# pagestride
-Create paginated A4 PDFs with wrapped text, section headings and page numbers. Built in Blood.
+# Pagestride
+
+Create paginated A4 PDFs with wrapped text, section headings and page numbers. The core is written in Blood. The native C API and the browser module use the same implementation.
+
+[Live demo](https://bloodstride-labs.vercel.app/pagestride) · [C header](pagestride.h) · [Contribute](CONTRIBUTING.md) · [Discussions](https://github.com/Bloodstride-Labs/pagestride/discussions)
+
+## Quickstart
+
+Use Node.js 22+ and the bundled WebAssembly module. No compiler is required for this example.
+
+```sh
+git clone https://github.com/Bloodstride-Labs/pagestride.git
+cd pagestride
+node tests/check.mjs
+```
+
+Save this as `example.mjs` in the checkout root and run `node example.mjs` from that directory. The file writers overwrite the example filename.
+
+```js
+import {readFile, writeFile} from 'node:fs/promises'
+import {createPagestride} from './web/pagestride.mjs'
+const lib = await createPagestride(await readFile('./web/pagestride.wasm'))
+const file = lib.write("# Field report\nStation A recorded 24 readings.\nStation B recorded 16 readings.\n\n# Next steps\nReview (and archive) the observations.")
+await writeFile('example.pdf', file)
+```
+
+To run the demo locally, serve the web directory with `python -m http.server 8000 --bind 127.0.0.1 --directory web` and open <http://127.0.0.1:8000/>.
+
+## Input contract
+
+Printable ASCII with LF or CRLF. A4 pages use Courier and Courier Bold. Each page holds 46 rendered lines. Body lines wrap at 82 columns and headings at 58. A long word can split. The limit is 1,000 pages. Tabs and non-ASCII characters are rejected.
+
+### What gets written
+
+This is a writer for new documents. It cannot open, modify or preserve existing files. The input must be nonempty and at most 1 MiB. Use LF or CRLF line endings. Invalid input throws before a download starts. The JavaScript adapter returns an owned Uint8Array.
+
+The native export `ps_pdf` takes an input byte slice and a non-overlapping output byte slice. Pass zero output capacity to query the exact length. Allocate that many bytes and call again. Positive results are byte lengths, −1 means invalid input and −2 means insufficient output capacity. No trailing null is written. See [the C example](examples/basic.c).
+
+Start a line with `# ` for a heading. Parentheses and backslashes are escaped automatically. This writer is for plain text. It does not embed fonts, images or editable form fields.
+
+## Native build
+
+Use Blood 0.0.25 with Clang 16+ and wasm-ld on PATH. The compiler is pre-alpha. On Windows use the Visual Studio C++ tools, Windows SDK and lld-link. Run from the checkout root.
+
+```sh
+cd native
+blood check
+blood lint
+blood test
+blood build pagestride --emit cdylib --opt 3 --emit-header ../pagestride.h -o ../pagestride.so
+blood build pagestride --emit cdylib --opt 3 --target wasm32-unknown-unknown -o ../web/pagestride.wasm
+cd ..
+clang -I. examples/basic.c ./pagestride.so -o basic
+LD_LIBRARY_PATH="$PWD" ./basic
+node tests/check.mjs
+```
+
+On Windows use a .dll output and compile with `clang -I. examples/basic.c pagestride.lib -o basic.exe`. Run `.\basic.exe`. The [verification workflow](.github/workflows/verify.yml) checks both targets.
+
+[MIT license](LICENSE) · [Bloodstride Labs](https://bloodstride-labs.vercel.app/)
