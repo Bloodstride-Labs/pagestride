@@ -1,0 +1,17 @@
+namespace pagestride
+
+test "reject control bytes and avoid short writes" {
+    let dst = Vec.filled<u8>(2, 19)
+    assert write_pdf("a\tb", mut dst) == -1
+    assert write_pdf("ok", mut dst) == -2
+    assert dst[0] == 19
+}
+
+test "size query and PDF signature" {
+    let empty = Vec.filled<u8>(0, 0)
+    let n = write_pdf("# Hello\nA (B)", mut empty)
+    assert n > 400
+    let dst = Vec.filled<u8>(n.to_u64(), 0)
+    assert write_pdf("# Hello\nA (B)", mut dst) == n
+    assert dst[0] == 37 && dst[1] == 80
+}
