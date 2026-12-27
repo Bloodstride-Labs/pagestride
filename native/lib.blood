@@ -1,0 +1,120 @@
+namespace pagestride
+
+priv fn deliver(data: [u8], mut dst: [u8]) -> i32 {
+    if dst.len == 0 { return data.len.to_i32() }
+    if data.len > dst.len { return -2 }
+    for i in 0..data.len { dst[i] = data[i] }
+    data.len.to_i32()
+}
+
+priv fn begin_object(mut f: std.bytes.Bytes, mut offsets: Vec<u64>) {
+    offsets.push(f.len())
+    f.push_u64(offsets.len())
+    f.push_str(" 0 obj\n")
+}
+
+// Portable PDF 1.4 output with an explicit xref and standard Courier fonts.
+@export("ps_pdf")
+pub fn write_pdf(src: [u8], mut dst: [u8]) -> i32 {
+    if src.len == 0 || src.len > 1048576 { return -1 }
+    for i in 0..src.len {
+        let b = src[i]
+        if b > 126 || (b < 32 && b != 10 && b != 13) { return -1 }
+        if b == 13 && (i + 1 == src.len || src[i + 1] != 10) { return -1 }
+    }
+    let starts: Vec<u64> = []
+    let ends: Vec<u64> = []
+    let titles: Vec<u8> = []
+    let at: u64 = 0
+    while at < src.len {
+        let left = at
+        let end = std.bytes.next_line(src, mut at)
+        let heading = end-left >= 2 && src[left] == 35 && src[left+1] == 32
+        if heading { left += 2 }
+        let width: u64 = if heading { 58 } else { 82 }
+        let again = true
+        while again {
+            if starts.len() >= 46000 { return -1 }
+            let stop = std.num.min(left+width, end)
+            if stop < end {
+                let split = stop
+                while split > left && src[split] != 32 { split -= 1 }
+                if split > left { stop = split }
+            }
+            starts.push(left)
+            ends.push(stop)
+            titles.push(if heading { 1 } else { 0 })
+            left = stop
+            if left < end && src[left] == 32 { left += 1 }
+            again = left < end
+        }
+    }
+    let pages = (starts.len() + 45) / 46
+    let f = std.bytes.Bytes.new()
+    let offsets: Vec<u64> = []
+    f.push_str("%PDF-1.4\n")
+    begin_object(mut f, mut offsets)
+    f.push_str("<< /Type /Catalog /Pages 2 0 R >>\nendobj\n")
+    begin_object(mut f, mut offsets)
+    f.push_str("<< /Type /Pages /Count ")
+    f.push_u64(pages)
+    f.push_str(" /Kids [")
+    for k in 0..pages {
+        f.push_u64(5+2*k)
+        f.push_str(" 0 R ")
+    }
+    f.push_str("] >>\nendobj\n")
+    begin_object(mut f, mut offsets)
+    f.push_str("<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>\nendobj\n")
+    begin_object(mut f, mut offsets)
+    f.push_str("<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold >>\nendobj\n")
+    for k in 0..pages {
+        begin_object(mut f, mut offsets)
+        f.push_str("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ")
+        f.push_u64(6+2*k)
+        f.push_str(" 0 R >>\nendobj\n")
+        let b = std.bytes.Bytes.new()
+        b.push_str("0.74 0.06 0.13 rg 48 801 499 3 re f\n")
+        for i in k*46..std.num.min(k*46+46, starts.len()) {
+            if titles[i] != 0 { b.push_str("BT 0.55 0.04 0.1 rg /F2 14 Tf ") }
+            else { b.push_str("BT 0.1 0.09 0.12 rg /F1 10 Tf ") }
+            b.push_str("48 ")
+            b.push_u64(774-16*(i%46))
+            b.push_str(" Td (")
+            for j in starts[i]..ends[i] {
+                if src[j] == 40 || src[j] == 41 || src[j] == 92 { b.push_byte(92) }
+                b.push_byte(src[j])
+            }
+            b.push_str(") Tj ET\n")
+        }
+        b.push_str("BT 0.4 0.3 0.3 rg /F1 9 Tf 48 26 Td (Page ")
+        b.push_u64(k+1)
+        b.push_str(" of ")
+        b.push_u64(pages)
+        b.push_str(") Tj ET\n")
+        begin_object(mut f, mut offsets)
+        f.push_str("<< /Length ")
+        f.push_u64(b.len())
+        f.push_str(" >>\nstream\n")
+        f.push_bytes(b)
+        f.push_str("endstream\nendobj\n")
+    }
+    let xref = f.len()
+    f.push_str("xref\n0 ")
+    f.push_u64(offsets.len()+1)
+    f.push_str("\n0000000000 65535 f \n")
+    for i in 0..offsets.len() {
+        let power: u64 = 1000000000
+        while power > 0 {
+            f.push_byte((48+(offsets[i]/power)%10).to_u8())
+            power /= 10
+        }
+        f.push_str(" 00000 n \n")
+    }
+    f.push_str("trailer\n<< /Root 1 0 R /Size ")
+    f.push_u64(offsets.len()+1)
+    f.push_str(" >>\nstartxref\n")
+    f.push_u64(xref)
+    f.push_str("\n%%EOF\n")
+    deliver(f, mut dst)
+}
