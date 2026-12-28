@@ -151,3 +151,17 @@ Pass `{"sections":[{"title":"Summary","groups":[{"count":2}]},{"title":"Detail",
 ## Print on US Letter
 
 Set `"paper":"Letter"` on the outer report object, or use `api.write(text,false,'Letter')`. Letter uses a 612 × 792 point page and 40 table lines after the repeated header. A4 remains the default with 43 table lines. Each wrapped line counts against the page budget. Section bookmarks use the selected paper size. The native ps_layout mode combines the outline bit (1) with the Letter bit (2).
+
+## Select and rename fields before export
+
+```json
+{
+  "fields": [
+    {"key":"id", "label":"Order"},
+    {"key":"qty", "label":"Units", "optional":true}
+  ],
+  "groups": [{"id":"001", "qty":0, "internal":"omit"}, {"id":"002"}]
+}
+```
+
+Supply this object to the report command. Only the named fields reach the table in the given order. A missing required property stops export with its one-based record number. Optional missing values become blank cells. Use distinct labels that are not integer indexes. For multi-section documents set fields on each section. Use the final labels in layout settings. Omitted strings do not consume page width.

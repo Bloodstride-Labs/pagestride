@@ -54,3 +54,11 @@ for count in (40, 41, 81):
     assert all(tuple(p.mediabox[2:]) == (612, 792) for p in doc.pages)
     assert doc.get_destination_page_number(doc.outline[1]) == len(doc.pages)-1
     assert 'Footer' in doc.pages[-1].extract_text()
+
+source = {'fields': [{'key': 'id', 'label': 'Order'}, {'key': 'qty', 'label': 'Units', 'optional': True}],
+          'groups': [{'secret': 'omit-this', 'qty': 0, 'id': '001'}, {'id': '002', 'secret': 'omit-this'}]}
+
+selected = PdfReader(render({**source, 'layout': {'Units': {'width': 8}}}), strict=True)
+content = selected.pages[0].extract_text()
+assert content.index('Order') < content.index('Units')
+assert '001' in content and '002' in content and 'omit-this' not in content

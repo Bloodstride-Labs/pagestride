@@ -19,3 +19,13 @@ assert.throws(()=>run({groups:rows,layout:{name:{width:3}}}))
 assert.throws(()=>run({groups:rows,layout:{name:{align:'bad'}}}))
 const aligned=run({groups:[{v:'hi',w:'x'}],layout:{v:{width:4,align:'center'},w:{width:3,align:'right'}}})
 assert.ok(new TextDecoder().decode(aligned).includes('  hi  |   x'))
+
+{
+  const input={fields:[{key:'id',label:'Order'},{key:'units',label:'Units',optional:true}],
+    groups:[{units:0,id:'001',extra:'omit-this'},{id:'002',extra:{nested:true}}]}
+  assert.ok(run(input).length>100)
+  assert.throws(()=>run({...input,groups:[{units:1}]}),/Missing id at record 1/)
+  assert.throws(()=>run({...input,fields:[{key:'id'},{key:'id',label:'ID'}]}))
+  assert.throws(()=>run({...input,fields:[]}))
+  assert.throws(()=>run({...input,fields:[{key:'id',label:'0'}]}))
+}
