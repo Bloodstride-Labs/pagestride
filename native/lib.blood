@@ -16,6 +16,16 @@ priv fn begin_object(mut f: std.bytes.Bytes, mut offsets: Vec<u64>) {
 // Portable PDF 1.4 output with an explicit xref and standard Courier fonts.
 @export("ps_pdf")
 pub fn write_pdf(src: [u8], mut dst: [u8]) -> i32 {
+    render(src, false, mut dst)
+}
+
+@export("ps_sections")
+pub fn sections(src: [u8], mut dst: [u8]) -> i32 {
+    render(src, true, mut dst)
+}
+
+priv fn render(src: [u8], outline: bool, mut dst: [u8]) -> i32 {
+    let marks: Vec<u64> = []
     if src.len == 0 || src.len > 1048576 { return -1 }
     for i in 0..src.len {
         let b = src[i]
@@ -29,6 +39,16 @@ pub fn write_pdf(src: [u8], mut dst: [u8]) -> i32 {
     while at < src.len {
         let left = at
         let end = std.bytes.next_line(src, mut at)
+        if outline && end-left >= 3 && src[left]==35 && src[left+1]==35 && src[left+2]==32 {
+            if end-left < 4 || end-left > 61 || marks.len() >= 1000 { return -1 }
+            while starts.len()%46 != 0 {
+                starts.push(left)
+                ends.push(left)
+                titles.push(0)
+            }
+            marks.push(starts.len())
+            left += 1
+        }
         let heading = end-left >= 2 && src[left] == 35 && src[left+1] == 32
         if heading { left += 2 }
         let width: u64 = if heading { 58 } else { 82 }
@@ -54,7 +74,15 @@ pub fn write_pdf(src: [u8], mut dst: [u8]) -> i32 {
     let offsets: Vec<u64> = []
     f.push_str("%PDF-1.4\n")
     begin_object(mut f, mut offsets)
-    f.push_str("<< /Type /Catalog /Pages 2 0 R >>\nendobj\n")
+    let root = 5+2*pages
+    if outline && marks.len()==0 { return -1 }
+    f.push_str("<< /Type /Catalog /Pages 2 0 R")
+    if outline {
+        f.push_str(" /PageMode /UseOutlines /Outlines ")
+        f.push_u64(root)
+        f.push_str(" 0 R")
+    }
+    f.push_str(" >>\nendobj\n")
     begin_object(mut f, mut offsets)
     f.push_str("<< /Type /Pages /Count ")
     f.push_u64(pages)
@@ -98,6 +126,41 @@ pub fn write_pdf(src: [u8], mut dst: [u8]) -> i32 {
         f.push_str(" >>\nstream\n")
         f.push_bytes(b)
         f.push_str("endstream\nendobj\n")
+    }
+    if outline {
+        begin_object(mut f, mut offsets)
+        f.push_str("<< /Type /Outlines /Count ")
+        f.push_u64(marks.len())
+        f.push_str(" /First ")
+        f.push_u64(root+1)
+        f.push_str(" 0 R /Last ")
+        f.push_u64(root+marks.len())
+        f.push_str(" 0 R >>\nendobj\n")
+        for i in 0..marks.len() {
+            begin_object(mut f, mut offsets)
+            let line = marks[i]
+            f.push_str("<< /Title (")
+            for j in starts[line]..ends[line] {
+                if src[j]==40 || src[j]==41 || src[j]==92 { f.push_byte(92) }
+                f.push_byte(src[j])
+            }
+            f.push_str(") /Parent ")
+            f.push_u64(root)
+            f.push_str(" 0 R /Dest [")
+            f.push_u64(5+2*(line/46))
+            f.push_str(" 0 R /Fit]")
+            if i>0 {
+                f.push_str(" /Prev ")
+                f.push_u64(root+i)
+                f.push_str(" 0 R")
+            }
+            if i+1<marks.len() {
+                f.push_str(" /Next ")
+                f.push_u64(root+i+2)
+                f.push_str(" 0 R")
+            }
+            f.push_str(" >>\nendobj\n")
+        }
     }
     let xref = f.len()
     f.push_str("xref\n0 ")
