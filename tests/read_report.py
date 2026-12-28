@@ -62,3 +62,14 @@ selected = PdfReader(render({**source, 'layout': {'Units': {'width': 8}}}), stri
 content = selected.pages[0].extract_text()
 assert content.index('Order') < content.index('Units')
 assert '001' in content and '002' in content and 'omit-this' not in content
+
+rows = [{'id': f'ID{i:03}', 'quantity': i, 'location': f'Bay{i:03}', 'omit':'private'} for i in range(45)]
+book = PdfReader(render({'groups': rows, 'repeat': [{'key':'id','label':'Ref'}],
+    'panels': [{'title':'Items', 'fields':[{'key':'quantity'}]},
+               {'title':'Storage', 'fields':[{'key':'location'}]}]}), strict=True)
+assert [book.get_destination_page_number(m) for m in book.outline] == [0, 2]
+pages = [p.extract_text() for p in book.pages]
+assert len(pages) == 4 and all('Ref' in t and 'private' not in t for t in pages)
+assert all('location' not in t for t in pages[:2]) and all('quantity' not in t for t in pages[2:])
+for row in rows:
+    assert ''.join(pages[:2]).count(row['id']) == ''.join(pages[2:]).count(row['id']) == 1
