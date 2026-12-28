@@ -16,15 +16,22 @@ priv fn begin_object(mut f: std.bytes.Bytes, mut offsets: Vec<u64>) {
 // Portable PDF 1.4 output with an explicit xref and standard Courier fonts.
 @export("ps_pdf")
 pub fn write_pdf(src: [u8], mut dst: [u8]) -> i32 {
-    render(src, false, mut dst)
+    render(src, 0, mut dst)
 }
 
 @export("ps_sections")
 pub fn sections(src: [u8], mut dst: [u8]) -> i32 {
-    render(src, true, mut dst)
+    render(src, 1, mut dst)
 }
 
-priv fn render(src: [u8], outline: bool, mut dst: [u8]) -> i32 {
+// Bit 0 requests a section outline. Bit 1 selects US Letter.
+@export("ps_layout")
+pub fn render(src: [u8], options: u32, mut dst: [u8]) -> i32 {
+    if options>3 { return -1 }
+    let outline = (options & 1)!=0
+    let letter = options>=2
+    let lines: u64 = if letter { 43 } else { 46 }
+    let top: u64 = if letter { 724 } else { 774 }
     let marks: Vec<u64> = []
     if src.len == 0 || src.len > 1048576 { return -1 }
     for i in 0..src.len {
@@ -41,7 +48,7 @@ priv fn render(src: [u8], outline: bool, mut dst: [u8]) -> i32 {
         let end = std.bytes.next_line(src, mut at)
         if outline && end-left >= 3 && src[left]==35 && src[left+1]==35 && src[left+2]==32 {
             if end-left < 4 || end-left > 61 || marks.len() >= 1000 { return -1 }
-            while starts.len()%46 != 0 {
+            while starts.len()%lines != 0 {
                 starts.push(left)
                 ends.push(left)
                 titles.push(0)
@@ -54,7 +61,7 @@ priv fn render(src: [u8], outline: bool, mut dst: [u8]) -> i32 {
         let width: u64 = if heading { 58 } else { 82 }
         let again = true
         while again {
-            if starts.len() >= 46000 { return -1 }
+            if starts.len() >= lines*1000 { return -1 }
             let stop = std.num.min(left+width, end)
             if stop < end {
                 let split = stop
@@ -69,7 +76,7 @@ priv fn render(src: [u8], outline: bool, mut dst: [u8]) -> i32 {
             again = left < end
         }
     }
-    let pages = (starts.len() + 45) / 46
+    let pages = (starts.len()+lines-1)/lines
     let f = std.bytes.Bytes.new()
     let offsets: Vec<u64> = []
     f.push_str("%PDF-1.4\n")
@@ -98,16 +105,19 @@ priv fn render(src: [u8], outline: bool, mut dst: [u8]) -> i32 {
     f.push_str("<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold >>\nendobj\n")
     for k in 0..pages {
         begin_object(mut f, mut offsets)
-        f.push_str("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ")
+        f.push_str("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ")
+        if letter { f.push_str("612 792") } else { f.push_str("595 842") }
+        f.push_str("] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ")
         f.push_u64(6+2*k)
         f.push_str(" 0 R >>\nendobj\n")
         let b = std.bytes.Bytes.new()
-        b.push_str("0.74 0.06 0.13 rg 48 801 499 3 re f\n")
-        for i in k*46..std.num.min(k*46+46, starts.len()) {
+        if letter { b.push_str("0.74 0.06 0.13 rg 48 751 516 3 re f\n") }
+        else { b.push_str("0.74 0.06 0.13 rg 48 801 499 3 re f\n") }
+        for i in k*lines..std.num.min(k*lines+lines, starts.len()) {
             if titles[i] != 0 { b.push_str("BT 0.55 0.04 0.1 rg /F2 14 Tf ") }
             else { b.push_str("BT 0.1 0.09 0.12 rg /F1 10 Tf ") }
             b.push_str("48 ")
-            b.push_u64(774-16*(i%46))
+            b.push_u64(top-16*(i%lines))
             b.push_str(" Td (")
             for j in starts[i]..ends[i] {
                 if src[j] == 40 || src[j] == 41 || src[j] == 92 { b.push_byte(92) }
@@ -147,7 +157,7 @@ priv fn render(src: [u8], outline: bool, mut dst: [u8]) -> i32 {
             f.push_str(") /Parent ")
             f.push_u64(root)
             f.push_str(" 0 R /Dest [")
-            f.push_u64(5+2*(line/46))
+            f.push_u64(5+2*(line/lines))
             f.push_str(" 0 R /Fit]")
             if i>0 {
                 f.push_str(" /Prev ")

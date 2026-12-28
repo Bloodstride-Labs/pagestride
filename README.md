@@ -147,3 +147,7 @@ Use printable ASCII. Each column must fit its header. The total width including 
 ## Add a clickable outline
 
 Pass `{"sections":[{"title":"Summary","groups":[{"count":2}]},{"title":"Detail","groups":[{"id":"001"}]}]}` to the report command. Each section starts on a new page and accepts its own column layout. The Blood writer resolves destinations after pagination, escapes parentheses and backslashes, and preserves repeated titles. Only the first heading in a section creates a bookmark. Native ps_sections accepts a double hash followed by a space and a 1–58 character printable ASCII title. Ordinary ps_pdf is unchanged. Maximum 1,000 total pages.
+
+## Print on US Letter
+
+Set `"paper":"Letter"` on the outer report object, or use `api.write(text,false,'Letter')`. Letter uses a 612 × 792 point page and 40 table lines after the repeated header. A4 remains the default with 43 table lines. Each wrapped line counts against the page budget. Section bookmarks use the selected paper size. The native ps_layout mode combines the outline bit (1) with the Letter bit (2).

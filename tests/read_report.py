@@ -44,3 +44,13 @@ book = PdfReader(render({'sections': [
 assert [b.title for b in book.outline] == titles
 assert [book.get_destination_page_number(b) for b in book.outline] == [0, 2, 3]
 assert 'South' in book.pages[3].extract_text()
+
+for count in (40, 41, 81):
+    doc = PdfReader(render({'paper': 'Letter', 'sections': [
+        {'title': 'Rows', 'groups': [{'item': str(x)} for x in range(count)]},
+        {'title': 'Footer', 'groups': [{'ok': True}]}
+    ]}), strict=True)
+    assert len(doc.pages) == (count+39)//40 + 1
+    assert all(tuple(p.mediabox[2:]) == (612, 792) for p in doc.pages)
+    assert doc.get_destination_page_number(doc.outline[1]) == len(doc.pages)-1
+    assert 'Footer' in doc.pages[-1].extract_text()
