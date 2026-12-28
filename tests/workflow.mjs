@@ -13,3 +13,9 @@ const pdf=new TextDecoder().decode(run(Array.from({length:44},(_,i)=>({name:'row
 assert.equal((pdf.match(/Record report/g)||[]).length,2)
 
 console.log('pagestride workflow checks passed')
+
+assert.throws(()=>run({groups:[{v:'a'},{v:'x'.repeat(44)}],layout:{v:{width:1}}}),/Row 2/)
+assert.throws(()=>run({groups:rows,layout:{name:{width:3}}}))
+assert.throws(()=>run({groups:rows,layout:{name:{align:'bad'}}}))
+const aligned=run({groups:[{v:'hi',w:'x'}],layout:{v:{width:4,align:'center'},w:{width:3,align:'right'}}})
+assert.ok(new TextDecoder().decode(aligned).includes('  hi  |   x'))

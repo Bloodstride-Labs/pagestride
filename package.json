@@ -1,0 +1,26 @@
+{
+  "name": "@bloodstride-labs/pagestride",
+  "version": "0.1.0-rc.1",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "repository": "github:Bloodstride-Labs/pagestride",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": "./node.mjs",
+    "./workflow": "./tools/report.mjs",
+    "./kernel.wasm": "./web/pagestride.wasm",
+    "./browser": "./web/pagestride.mjs"
+  },
+  "files": [
+    "web/pagestride.wasm",
+    "tools/report.mjs",
+    "node.mjs",
+    "LICENSE",
+    "README.md",
+    "web/workbench/bridge.mjs",
+    "web/pagestride.mjs"
+  ]
+}
