@@ -165,3 +165,18 @@ Set `"paper":"Letter"` on the outer report object, or use `api.write(text,false,
 ```
 
 Supply this object to the report command. Only the named fields reach the table in the given order. A missing required property stops export with its one-based record number. Optional missing values become blank cells. Use distinct labels that are not integer indexes. For multi-section documents set fields on each section. Use the final labels in layout settings. Omitted strings do not consume page width.
+
+## Print a wide report as linked column panels
+
+```json
+{
+  "groups": [{"order":"A01","qty":4,"bay":"North"}],
+  "repeat": [{"key":"order","label":"Ref"}],
+  "panels": [
+    {"title":"Items","fields":[{"key":"qty"}]},
+    {"title":"Storage","fields":[{"key":"bay"}]}
+  ]
+}
+```
+
+Each panel becomes a bookmarked section with the same source rows and repeated identifying fields. Only the explicitly selected fields appear. Define optional layout settings inside each panel, using its displayed header labels. Up to 32 panels can share one input table. Each panel paginates independently, so use a unique repeated key to match wrapped records. Standard page, character and size limits still apply.

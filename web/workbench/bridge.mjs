@@ -27,6 +27,19 @@ export function processData(api,input){
     return {...source,groups:output,columns:plan.map(x=>x.label)}
   }
   const paper=input?.paper??'A4',capacity=paper==='Letter'?40:43
+  if(input?.panels!==undefined){
+    const {repeat=[],groups,panels}=input
+    if(input.fields!==undefined||input.sections!==undefined||input.layout!==undefined||
+       !Array.isArray(repeat)||!Array.isArray(panels)||!panels.length||panels.length>32||
+       !Array.isArray(groups)||!groups.length||groups.length>10000)
+      throw RangeError('Use groups, optional repeat fields and one to 32 named panels')
+    const sections=Array.from(panels,panel=>{
+      if(!Array.isArray(panel?.fields)||!panel.fields.length||panel.fields.length+repeat.length>16)
+        throw RangeError('Each panel needs data fields and at most 16 total columns')
+      return {title:panel.title,groups,fields:[...repeat,...panel.fields],layout:panel.layout}
+    })
+    input={sections,paper}
+  }
   if(input?.sections!==undefined&&input.fields!==undefined)throw Error('Supply fields on each section')
   function format(original){
     const input=selectFields(original)

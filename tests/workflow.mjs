@@ -29,3 +29,12 @@ assert.ok(new TextDecoder().decode(aligned).includes('  hi  |   x'))
   assert.throws(()=>run({...input,fields:[]}))
   assert.throws(()=>run({...input,fields:[{key:'id',label:'0'}]}))
 }
+
+{
+  const sample={groups:rows,repeat:[{key:'name'}],panels:[{title:'Detail',fields:[{key:'number'}]}]}
+  assert.ok(run(sample).length>100)
+  assert.throws(()=>run({...sample,panels:[]}))
+  assert.throws(()=>run({...sample,fields:[]}))
+  assert.throws(()=>run({...sample,repeat:[{key:'number'}]}))
+  assert.throws(()=>run({...sample,panels:[{title:'broken',fields:[{key:'missing'}]}]}))
+}
