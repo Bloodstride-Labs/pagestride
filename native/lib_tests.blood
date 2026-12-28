@@ -21,3 +21,9 @@ test "bookmarks require a nonempty title" {
     assert sections("## A\nhello\n## B",mut dst)>500
     assert sections("## ",mut dst)==-1
 }
+
+test "letter output and invalid flags" {
+    let out = Vec.filled<u8>(0,0)
+    assert render("## First\nline",3,mut out)>500
+    assert render("text",4,mut out)==-1
+}

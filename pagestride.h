@@ -22,6 +22,7 @@
 extern "C" {
 #endif
 
+extern int32_t ps_layout(const uint8_t *src_ptr, size_t src_len, uint32_t options, uint8_t *dst_ptr, size_t dst_len);
 extern int32_t ps_pdf(const uint8_t *src_ptr, size_t src_len, uint8_t *dst_ptr, size_t dst_len);
 extern int32_t ps_sections(const uint8_t *src_ptr, size_t src_len, uint8_t *dst_ptr, size_t dst_len);
 
