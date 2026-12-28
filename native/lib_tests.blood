@@ -15,3 +15,9 @@ test "size query and PDF signature" {
     assert write_pdf("# Hello\nA (B)", mut dst) == n
     assert dst[0] == 37 && dst[1] == 80
 }
+
+test "bookmarks require a nonempty title" {
+    let dst = Vec.filled<u8>(0,0)
+    assert sections("## A\nhello\n## B",mut dst)>500
+    assert sections("## ",mut dst)==-1
+}

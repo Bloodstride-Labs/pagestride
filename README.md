@@ -141,3 +141,7 @@ Save this as `records.json` and run `node tools/report.mjs records.json result.p
 ```
 
 Use printable ASCII. Each column must fit its header. The total width including three spaces or separator characters between columns must fit 81 characters. Cells wrap at fixed character boundaries, including unbroken tokens. Align left (default), center or right. Each page holds 43 body lines. A record stays together or fails with its one-based row number if it cannot fit.
+
+## Add a clickable outline
+
+Pass `{"sections":[{"title":"Summary","groups":[{"count":2}]},{"title":"Detail","groups":[{"id":"001"}]}]}` to the report command. Each section starts on a new page and accepts its own column layout. The Blood writer resolves destinations after pagination, escapes parentheses and backslashes, and preserves repeated titles. Only the first heading in a section creates a bookmark. Native ps_sections accepts a double hash followed by a space and a 1–58 character printable ASCII title. Ordinary ps_pdf is unchanged. Maximum 1,000 total pages.

@@ -34,3 +34,13 @@ first, last = [p.extract_text() for p in PdfReader(render({
     'groups': rows, 'layout': {'note': {'width': 5}}}), strict=True).pages]
 assert 'R041' in first and 'NEXT' not in first and 'abcde' not in first
 assert all(token in last for token in ['code', 'note', 'NEXT', 'abcde', 'fghij'])
+
+titles = ['Costs (USD) \\ Q1', 'Details', 'Details']
+book = PdfReader(render({'sections': [
+    {'title': titles[0], 'groups': [{'row': str(i)} for i in range(44)]},
+    {'title': titles[1], 'groups': [{'region': 'North'}]},
+    {'title': titles[2], 'groups': [{'region': 'South'}]}
+]}), strict=True)
+assert [b.title for b in book.outline] == titles
+assert [book.get_destination_page_number(b) for b in book.outline] == [0, 2, 3]
+assert 'South' in book.pages[3].extract_text()
