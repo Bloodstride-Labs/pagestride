@@ -4,6 +4,18 @@ Create paginated A4 PDFs with wrapped text, section headings and page numbers. T
 
 [Live demo](https://bloodstride-labs.vercel.app/pagestride) · [C header](pagestride.h) · [Contribute](CONTRIBUTING.md) · [Discussions](https://github.com/Bloodstride-Labs/pagestride/discussions)
 
+## Paginate a printable table from JSON records
+
+Print a JSON array or a Bloodframe group report as a fixed-width A4 table. Align columns across pages and repeat the report title and headers every 43 records.
+
+~~~sh
+node tools/report.mjs examples/input.json report.pdf
+~~~
+
+Run from the repository root with Node.js 22 or newer. The output path must be new. Existing files are never overwritten. The command accepts regular files up to 8 MiB. Provide 1–16 columns with the same keys on every row. Null becomes blank. Nested values, unsafe integer numbers, tabs and line breaks are rejected. Pass large identifiers as strings. The writer’s existing 1 MiB limit applies. PDF text must be printable ASCII. Oversized tables fail instead of losing columns.
+
+Import the named function `run` from `./tools/report.mjs` for programmatic use. See [the workflow tests](tests/workflow.mjs) for input and output examples.
+
 ## Quickstart
 
 Use Node.js 22+ and the bundled WebAssembly module. No compiler is required for this example.
