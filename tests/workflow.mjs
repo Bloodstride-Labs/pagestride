@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict'
+import {readFile} from 'node:fs/promises'
+import {run} from '../tools/report.mjs'
+const raw=await readFile(new URL('../examples/input.json',import.meta.url))
+const input=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(raw))
+assert.ok(run(input).length>200)
+const rows=[{name:'East',number:4},{number:0,name:'West'}]
+assert.deepEqual(run(rows),run([rows[0],{name:'West',number:0}]))
+for(const bad of [[],[rows[0],{number:0,region:'West'}],[{a:'x',b:'bad\tcell'}],
+  [{a:1,b:{}}],[{a:0,b:1e20}]])assert.throws(()=>run(bad))
+assert.throws(()=>run([{label:'x'.repeat(82)}]))
+const pdf=new TextDecoder().decode(run(Array.from({length:44},(_,i)=>({name:'row'+i}))))
+assert.equal((pdf.match(/Record report/g)||[]).length,2)
+
+console.log('pagestride workflow checks passed')

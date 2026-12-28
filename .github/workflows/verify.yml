@@ -16,6 +16,8 @@ jobs:
           "$RUNNER_TEMP/reader/bin/python" -m pip install pypdf
           node tests/check.mjs "$RUNNER_TEMP/example.pdf"
           "$RUNNER_TEMP/reader/bin/python" tests/read.py "$RUNNER_TEMP/example.pdf"
+          node tools/report.mjs examples/input.json "$RUNNER_TEMP/report.pdf"
+          "$RUNNER_TEMP/reader/bin/python" tests/read_report.py "$RUNNER_TEMP/report.pdf"
       - name: Install the pinned Blood toolchain
         run: |
           mkdir -p "$RUNNER_TEMP/blood"
