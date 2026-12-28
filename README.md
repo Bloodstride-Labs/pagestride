@@ -4,6 +4,13 @@ Create paginated A4 PDFs with wrapped text, section headings and page numbers. T
 
 [Live demo](https://bloodstride-labs.vercel.app/pagestride) · [C header](pagestride.h) · [Contribute](CONTRIBUTING.md) · [Discussions](https://github.com/Bloodstride-Labs/pagestride/discussions)
 
+
+**[Open the workbench · Print a compact PDF table](https://pagestride.vercel.app/workbench/)**
+
+Choose columns and sort rows before producing an A4 PDF with repeating headings and page numbers. Use a JSON array with consistent fields. Select fields by name, one per line. Use printable ASCII. Wide tables are rejected. Up to 16 columns.
+
+For a local preview, run `python -m http.server 8000 --bind 127.0.0.1 --directory web` from this checkout and open [the local workbench](http://127.0.0.1:8000/workbench/). Run `node tests/workbench.mjs` to exercise the sample and error cases.
+
 ## Paginate a printable table from JSON records
 
 Print a JSON array or a Bloodframe group report as a fixed-width A4 table. Align columns across pages and repeat the report title and headers every 43 records.
