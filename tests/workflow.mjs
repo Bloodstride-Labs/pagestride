@@ -38,3 +38,11 @@ assert.ok(new TextDecoder().decode(aligned).includes('  hi  |   x'))
   assert.throws(()=>run({...sample,repeat:[{key:'number'}]}))
   assert.throws(()=>run({...sample,panels:[{title:'broken',fields:[{key:'missing'}]}]}))
 }
+
+{
+  const spec={groupBy:'name',sum:'number',groups:rows}
+  assert.ok(run(spec).length>200)
+  assert.throws(()=>run({...spec,groups:[{name:'A',number:0.5}]}),/record 1/)
+  assert.throws(()=>run({...spec,groups:[{name:'A',number:2**54}]}))
+  assert.throws(()=>run({...spec,sections:[]}))
+}

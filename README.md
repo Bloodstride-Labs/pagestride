@@ -180,3 +180,15 @@ Supply this object to the report command. Only the named fields reach the table 
 ```
 
 Each panel becomes a bookmarked section with the same source rows and repeated identifying fields. Only the explicitly selected fields appear. Define optional layout settings inside each panel, using its displayed header labels. Up to 32 panels can share one input table. Each panel paginates independently, so use a unique repeated key to match wrapped records. Standard page, character and size limits still apply.
+
+## Build a summary and grouped detail report
+
+```json
+{
+  "groupBy":"area",
+  "sum":"units",
+  "groups":[{"area":"East","units":5},{"area":"West","units":null},{"area":"East","units":-5}]
+}
+```
+
+Supply the object to the report command. The summary links each first-seen group to a numbered part, row count, non-null count and exact sum. East has a valid total of zero. West has no readings and a blank total. Use integer minor units for currency. Accepted amounts are safe integers, canonical signed decimal integer strings up to 30 digits or null. The summary always includes the requested group values and totals, even when a detail projection omits those fields. The summary and each numbered detail section have their own PDF bookmark. Optional fields and layout apply to details. Paper size applies to every section. Printable ASCII and existing page limits still apply.

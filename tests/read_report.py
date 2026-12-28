@@ -73,3 +73,12 @@ assert len(pages) == 4 and all('Ref' in t and 'private' not in t for t in pages)
 assert all('location' not in t for t in pages[:2]) and all('quantity' not in t for t in pages[2:])
 for row in rows:
     assert ''.join(pages[:2]).count(row['id']) == ''.join(pages[2:]).count(row['id']) == 1
+
+payload = {'groupBy':'area','sum':'units','groups':[
+    {'area':'East','units':'9007199254740993'}, {'area':'West','units':None},
+    {'area':'East','units':2}, {'area':'North','units':-1}, {'area':'North','units':1}]}
+book = PdfReader(render(payload),strict=True)
+assert [b.title for b in book.outline] == ['Summary','Group 1','Group 2','Group 3']
+assert '9007199254740995' in book.pages[0].extract_text()
+assert 'East' in book.pages[1].extract_text() and 'West' in book.pages[2].extract_text()
+assert len(book.pages)==4
