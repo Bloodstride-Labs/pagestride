@@ -4,3 +4,33 @@ pdf=PdfReader(sys.argv[1],strict=True)
 assert len(pdf.pages)==1
 text=pdf.pages[0].extract_text()
 assert all(s in text for s in ('East','West','-3','Group report','count'))
+
+from io import BytesIO
+from pathlib import Path
+import json
+import subprocess
+
+def render(payload):
+    root = Path(__file__).resolve().parents[1]
+    script = """
+    import {run} from './tools/report.mjs'
+    import {readFileSync} from 'node:fs'
+    process.stdout.write(run(JSON.parse(readFileSync(0,'utf8'))))
+    """
+    return BytesIO(subprocess.check_output(['node', '--input-type=module', '-e', script],
+                                            cwd=root, input=json.dumps(payload).encode()))
+
+
+for count in (43, 44):
+    rows = [{'code': f'R{i:03d}'} for i in range(count)]
+    pages = PdfReader(render(rows), strict=True).pages
+    assert len(pages) == (1 if count == 43 else 2)
+    texts = [p.extract_text() for p in pages]
+    assert all('Record report' in t and 'code' in t for t in texts)
+    assert all(' '.join(texts).count(r['code']) == 1 for r in rows)
+rows = [{'code': f'R{i:03d}', 'note': 'short'} for i in range(42)]
+rows.append({'code': 'NEXT', 'note': 'abcdefghij'})
+first, last = [p.extract_text() for p in PdfReader(render({
+    'groups': rows, 'layout': {'note': {'width': 5}}}), strict=True).pages]
+assert 'R041' in first and 'NEXT' not in first and 'abcde' not in first
+assert all(token in last for token in ['code', 'note', 'NEXT', 'abcde', 'fghij'])
