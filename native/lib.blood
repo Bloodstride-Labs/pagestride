@@ -191,3 +191,37 @@ pub fn render(src: [u8], options: u32, mut dst: [u8]) -> i32 {
     f.push_str("\n%%EOF\n")
     deliver(f, mut dst)
 }
+
+// Packed row and column codes plus a nullable signed measure. The last
+// column and last row hold the margins. All inputs and outputs are disjoint.
+@export("ps_pivot")
+pub fn pivot(codes: [u32], values: [i32], valid: [u8], rows: u32, cols: u32, mut out: [i64]) -> i32 {
+    let r = rows.to_u64()
+    let c = cols.to_u64()
+    let n = values.len
+    if r == 0 || r > 500 || c == 0 || c > 14 || n > 100000 || codes.len != 2*n ||
+       valid.len != n || out.len < 2*(r+1)*(c+1) { return -1 }
+    for i in 0..n {
+        if codes[2*i] >= rows || codes[2*i+1] >= cols { return -1 }
+    }
+    let width = c+1
+    for k in 0..2*(r+1)*width { out[k] = 0 }
+    for i in 0..n {
+        if valid[i] != 0 {
+            let cell = 2*(codes[2*i].to_u64()*width+codes[2*i+1].to_u64())
+            out[cell] += values[i].to_i64()
+            out[cell+1] += 1
+        }
+    }
+    for y in 0..r {
+        for x in 0..c {
+            for k in 0..2 {
+                let value = out[2*(y*width+x)+k]
+                out[2*(y*width+c)+k] += value
+                out[2*(r*width+x)+k] += value
+            }
+        }
+        for k in 0..2 { out[2*(r*width+c)+k] += out[2*(y*width+c)+k] }
+    }
+    1
+}

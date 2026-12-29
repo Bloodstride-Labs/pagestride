@@ -27,3 +27,15 @@ test "letter output and invalid flags" {
     assert render("## First\nline",3,mut out)>500
     assert render("text",4,mut out)==-1
 }
+
+test "pivot margins preserve missing cells and wide sums" {
+    let keys: Vec<u32> = [0,0,0,0,1,1]
+    let values: Vec<i32> = [2147483647,1,5]
+    let ok: Vec<u8> = [1,1,0]
+    let dst = Vec.filled<i64>(18,77)
+    assert pivot(keys,values,ok,2,2,mut dst[0..17]) == -1 && dst[0] == 77
+    assert pivot(keys,values,ok,1,2,mut dst) == -1 && dst[0] == 77
+    assert pivot(keys,values,ok,2,2,mut dst) == 1
+    assert dst[0] == 2147483648 && dst[1] == 2 && dst[9] == 0
+    assert dst[16] == 2147483648 && dst[17] == 2
+}

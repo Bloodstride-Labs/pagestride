@@ -49,3 +49,21 @@ assert.ok(new TextDecoder().decode(aligned).includes('  hi  |   x'))
 
 // Keep the README example executable from a fresh checkout.
 await import('../examples/first-run.mjs')
+
+{
+  const {load}=await import('../node.mjs')
+  const lib=await load()
+  const pivot={row:'zone',column:'kind',value:'units'}
+  const groups=[{zone:'West',kind:'A',units:0},{zone:'East',kind:'B',units:null},
+    {zone:'East',kind:'A',units:2147483647},{zone:'East',kind:'A',units:1}]
+  assert.deepEqual(lib.pivot(groups,pivot),[
+    {Group:'West',A:0,B:null,Total:0},
+    {Group:'East',A:2147483648,B:null,Total:2147483648},
+    {Group:'Total',A:2147483648,B:null,Total:2147483648}
+  ])
+  assert.deepEqual(lib.pivot(groups,{...pivot,mode:'count'})[2],{Group:'Total',A:3,B:0,Total:3})
+  assert.ok(run({groups,pivot}).length>100)
+  for(const kind of ['Group','A\nB','Total','0','a'])assert.throws(()=>run({groups:[...groups,{...groups[0],kind}],pivot}))
+  assert.throws(()=>run({groups,pivot,fields:[]}))
+  assert.throws(()=>run({groups:[{...groups[0],units:1.5}],pivot}))
+}
