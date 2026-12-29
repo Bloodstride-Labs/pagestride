@@ -4,6 +4,9 @@ Create paginated A4 PDFs with wrapped text, section headings and page numbers. T
 
 [Live demo](https://bloodstride-labs.vercel.app/pagestride) · [C header](pagestride.h) · [Contribute](CONTRIBUTING.md) · [Discussions](https://github.com/Bloodstride-Labs/pagestride/discussions)
 
+**Try it offline** · [Create a PDF file in memory](examples/first-run.mjs) · [Find an open starter task](https://github.com/Bloodstride-Labs/pagestride/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-linked%3Apr+label%3A%22good+first+issue%22)
+
+Write a packing list with parentheses in the heading. Pass a new filename to save it. From this checkout with Node.js 22+, run `node examples/first-run.mjs`. Expect `PDF ready`.
 
 **[Open the workbench · Print a compact PDF table](https://pagestride.vercel.app/workbench/)**
 
