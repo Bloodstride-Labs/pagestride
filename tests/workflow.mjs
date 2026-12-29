@@ -46,3 +46,6 @@ assert.ok(new TextDecoder().decode(aligned).includes('  hi  |   x'))
   assert.throws(()=>run({...spec,groups:[{name:'A',number:2**54}]}))
   assert.throws(()=>run({...spec,sections:[]}))
 }
+
+// Keep the README example executable from a fresh checkout.
+await import('../examples/first-run.mjs')
