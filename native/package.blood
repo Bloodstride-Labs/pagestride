@@ -1,5 +1,5 @@
 Package {
     name: "pagestride"
     version: "0.1.0"
-    ffi: Ffi { symbols: ["ps_pdf", "ps_sections", "ps_layout"] }
+    ffi: Ffi { symbols: ["ps_pdf", "ps_sections", "ps_layout", "ps_pivot"] }
 }
